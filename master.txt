@@ -1,0 +1,65 @@
+sudo mariadb-install-db --user=mysql --datadir=/var/lib/mysql2
+sudo mysqld_safe --defaults-file=/etc/mysql/mariadb.conf.d/50-server-2.cnf &
+
+serveur 1:
+
+SHOW MASTER STATUS;
+
+STOP SLAVE;
+
+CHANGE MASTER TO
+MASTER_HOST='127.0.0.1',
+MASTER_USER='repl',
+MASTER_PASSWORD='password',
+MASTER_PORT=3308,
+MASTER_LOG_FILE='mysql-bin.000006',
+MASTER_LOG_POS=6649;
+
+START SLAVE;
+
+SHOW SLAVE STATUS\G
+
+serveur 2:
+
+SHOW MASTER STATUS;
+
+STOP SLAVE;
+
+CHANGE MASTER TO
+MASTER_HOST='127.0.0.1',
+MASTER_USER='repl',
+MASTER_PASSWORD='password',
+MASTER_PORT=3307,
+MASTER_LOG_FILE='mysql-bin.000014',
+MASTER_LOG_POS=3735;
+
+START SLAVE;
+
+SHOW SLAVE STATUS\G
+
+
+CREATE USER 'webuser'@'127.0.0.1' IDENTIFIED BY 'password';
+GRANT REPLICATION SLAVE ON *.* TO 'webuser'@'127.0.0.1';
+FLUSH PRIVILEGES;
+
+CREATE USER 'webuser'@'%' IDENTIFIED BY 'password';
+GRANT REPLICATION SLAVE ON *.* TO 'webuser'@'%';
+FLUSH PRIVILEGES;
+
+CREATE USER 'webuser'@'localhost' IDENTIFIED BY 'password';
+GRANT REPLICATION SLAVE ON *.* TO 'webuser'@'localhost';
+FLUSH PRIVILEGES;
+
+CREATE DATABASE session_cluster;
+USE session_cluster;
+
+
+CREATE TABLE sessions (
+    session_id VARCHAR(128) NOT NULL PRIMARY KEY,
+    session_value TEXT NOT NULL,
+    modified_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_modified (modified_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+DESCRIBE sessions;
+
